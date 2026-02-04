@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Diabetic Retinopathy Detection</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+<div class="container">
+
+    <div class="hero-box">
+    <h1>Diabetic Retinopathy Detection</h1>
+
+    <p class="hero-text">
+        Diabetic Retinopathy (DR) is a diabetes-related eye disease that affects the retina,
+        the light-sensitive tissue at the back of the eye. It occurs due to prolonged high
+        blood sugar levels that damage retinal blood vessels and can lead to vision
+        impairment or blindness if left untreated. Early detection through retinal
+        (fundus) images plays a crucial role in preventing severe vision loss.
+    </p>
+
+    <a href="/about" class="hero-link">
+        Learn more about Diabetic Retinopathy →
+    </a>
+</div>
+
+
+
+    <!-- Upload -->
+    <div class="hero-box upload-box">
+        <form method="POST" enctype="multipart/form-data">
+    <p class="upload-hint">Choose your fundus image for diagnosis</p>
+    <input type="file" name="image" required>
+    <br><br>
+    <button type="submit">Upload Image</button>
+</form>
+
+    </div>
+
+    {% if prediction %}
+
+    <!-- Input Image -->
+    <div class="hero-box center">
+        <h3>Input Image</h3>
+        <img src="{{ input_image }}" class="input-img">
+    </div>
+
+    <!-- Prediction + Chart -->
+    <div class="hero-box center">
+        <h3>Prediction: {{ prediction }}</h3>
+
+        <div class="chart-wrapper">
+            <canvas id="pieChart"></canvas>
+        </div>
+
+        <ul class="values-list">
+            {% for k, v in probs_dict.items() %}
+            <li><b>{{ k }}</b> : {{ "%.2f"|format(v*100) }} %</li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    <!-- Preprocessing -->
+    <div class="hero-box">
+        <h3>Preprocessing Stages</h3>
+
+        <div class="preprocess-grid">
+            {% for name, path in images.items() %}
+            <div class="preprocess-item">
+                <img src="{{ path }}">
+                <p>{{ name }}</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    {% endif %}
+</div>
+
+<script>
+const data = {{ probs_dict | tojson | safe }};
+
+const labels = Object.keys(data);
+const values = Object.values(data);
+
+const colorMap = {
+    "No_DR": "#3f9c14",
+    "Mild": "#ffff66",
+    "Moderate": "#ffcc00",
+    "Severe": "#ff9900",
+    "Proliferative_DR": "#ff0000"
+};
+
+const colors = labels.map(l => colorMap[l]);
+
+new Chart(document.getElementById("pieChart"), {
+    type: "pie",
+    data: {
+        labels: labels,
+        datasets: [{
+            data: values,
+            backgroundColor: colors
+        }]
+    },
+    options: {
+    responsive: true,
+    plugins: {
+        legend: {
+            labels: {
+                color: "#ffffff",   // 👈 THIS fixes grey legend text
+                font: {
+                    size: 13,
+                    weight: "bold"
+                }
+            }
+        },
+        datalabels: {
+            color: "#ffffff",
+            font: {
+                weight: "bold",
+                size: 13
+            }
+        }
+    }
+}
+
+});
+</script>
+
+</body>
+</html>
